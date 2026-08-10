@@ -1,4 +1,5 @@
 ---
+name: fact-check
 description: Verify the factual accuracy of a document against the actual codebase, correct inaccuracies in place
 ---
 Load the html-craft skill, then verify the factual accuracy of a document that makes claims about a codebase. Read the file, extract every verifiable claim, check each against the actual code and git history, correct inaccuracies in place, and add a verification summary.
@@ -34,6 +35,17 @@ Classify each claim:
 - **Confirmed**: claim matches the code/output exactly
 - **Corrected**: claim was inaccurate — note what was wrong and what the correct value is
 - **Unverifiable**: claim can't be checked (e.g., references a file that doesn't exist, or a behavior that requires runtime testing)
+
+**Phase 2b: Record each verdict in the fact ledger.** Record every confirmed claim with `add`, and pass the source plus the command that established it. Void every claim you correct with `void --reason`, naming what the code says now. The ledger at `~/.agent/diagrams/facts.jsonl` is append-only, so a retraction never erases the earlier record. A page cites a fact with `data-fact="<id>"` on the element carrying the claim. Run `python3 ./scripts/facts.py verify <file.html>` to fail any page that repeats a retracted claim.
+
+```bash
+python3 ./scripts/facts.py add --claim "runCleanup retries a failed job three times, then stops." \
+  --source "worker.ts:45" --verified-by "rg -n maxRetries worker.ts" \
+  --repo "$(basename "$PWD")" --commit "$(git rev-parse --short HEAD)"
+
+python3 ./scripts/facts.py void build-emits-12-test-files \
+  --reason "The suite grew to 17 test files at commit 9d1e04b."
+```
 
 **Phase 3: Correct in place.** Edit the file directly using surgical text replacements:
 - Fix incorrect numbers, function names, file paths, behavior descriptions

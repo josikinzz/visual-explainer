@@ -1,4 +1,5 @@
 ---
+name: generate-visual-plan
 description: Generate a visual HTML implementation plan — a living ledger of the work with a task tracker, plus state machines, code snippets, and edge cases
 ---
 Load the html-craft skill, then generate a comprehensive visual implementation plan for `$@` as a self-contained HTML page.

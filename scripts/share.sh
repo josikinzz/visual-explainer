@@ -1,8 +1,15 @@
 #!/bin/bash
 
 # Share HTML Craft HTML via Vercel
-# Usage: ./share.sh <html-file>
+# Usage: ./share.sh [--yes|-y] <html-file>
 # Returns: Live URL instantly (no auth required)
+#
+# The deployment is public: anyone with the URL can read the page.
+# The script prints that warning on every run, and asks for confirmation
+# when stdin is a terminal. Pass --yes (or -y) to skip the prompt.
+# A non-terminal stdin skips the prompt too, so agents and CI keep working.
+#
+# Human output goes to stderr. stdout carries only the final JSON line.
 
 set -e
 
@@ -11,17 +18,70 @@ GREEN='\033[0;32m'
 CYAN='\033[0;36m'
 NC='\033[0m'
 
-HTML_FILE="${1}"
+ASSUME_YES=0
+HTML_FILE=""
+
+usage() {
+    echo "Usage: $0 [--yes|-y] <html-file>" >&2
+}
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -y|--yes)
+            ASSUME_YES=1
+            shift
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        -*)
+            echo -e "${RED}Error: Unknown option: $1${NC}" >&2
+            usage
+            exit 1
+            ;;
+        *)
+            if [ -n "$HTML_FILE" ]; then
+                echo -e "${RED}Error: Share one file at a time${NC}" >&2
+                usage
+                exit 1
+            fi
+            HTML_FILE="$1"
+            shift
+            ;;
+    esac
+done
 
 if [ -z "$HTML_FILE" ]; then
     echo -e "${RED}Error: Please provide an HTML file to share${NC}" >&2
-    echo "Usage: $0 <html-file>" >&2
+    usage
     exit 1
 fi
 
 if [ ! -f "$HTML_FILE" ]; then
     echo -e "${RED}Error: File not found: $HTML_FILE${NC}" >&2
     exit 1
+fi
+
+# Public deployment: warn on every run, prompt when a person can answer
+echo "" >&2
+echo -e "${RED}Warning: this deployment is public.${NC}" >&2
+echo "  File: $HTML_FILE" >&2
+echo "  Anyone with the URL can read the page." >&2
+echo "  Check it for private file paths, source code, and commit hashes." >&2
+echo "" >&2
+
+if [ "$ASSUME_YES" -eq 0 ] && [ -t 0 ]; then
+    printf 'Deploy this file to a public URL? [y/N] ' >&2
+    CONFIRM=""
+    read -r CONFIRM || CONFIRM=""
+    case "$CONFIRM" in
+        y|Y) ;;
+        *)
+            echo -e "${RED}Aborted: nothing was deployed.${NC}" >&2
+            exit 1
+            ;;
+    esac
 fi
 
 # Find vercel-deploy skill

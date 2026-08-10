@@ -1,4 +1,5 @@
 ---
+name: generate-web-diagram
 description: Generate a beautiful standalone HTML diagram and open it in the browser
 ---
 Load the html-craft skill, then generate an HTML diagram for: $@

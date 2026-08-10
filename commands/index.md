@@ -1,4 +1,5 @@
 ---
+name: index
 description: Build or refresh the launcher index for ~/.agent/diagrams — one homepage listing every generated page, grouped by repo and date, with staleness flags
 ---
 Build (or rebuild from scratch — it is a derived artifact, never hand-maintained) the launcher page at `~/.agent/diagrams/index.html`.
@@ -11,12 +12,13 @@ Build (or rebuild from scratch — it is a derived artifact, never hand-maintain
 - **Kind** — infer from content (browser, plan, review, recap, slides, diagram, table) for a small type badge.
 - **Repo and commit** from the provenance footer when present (pages stamp branch/commit and source files at generation time); no stamp → group under the "unfiled" section.
 - **Dates**: file mtime is the freshness signal; the provenance date is shown when present.
+- **Series** from `data-hc-series`, `data-hc-part`, and `data-hc-total` on the `<body>` tag; all three sit on one line, so `grep -o 'data-hc-[a-z]*="[^"]*"'` returns them in one pass.
 
 Extract with grep/sed over each file — do not read 500 KB pages fully into context; only the `<title>` line and the footer region are needed.
 
 **Build** — a single lightweight self-contained page (this is a launcher, not a report — one screen of ceremony, fast to scan):
 
-1. **Grouping**: primary sections by repo (from provenance), "unfiled" last; within each section, newest first. A date heading or date column keeps the timeline visible.
+1. **Grouping**: primary sections by repo (from provenance), "unfiled" last; within each section, newest first. A date heading or date column keeps the timeline visible. Pages that share a `data-hc-series` value list together as one block, ordered by `data-hc-part`, and each entry carries its `Part 2 of 5` label. The block sorts into its repo section by its newest page.
 2. **Each entry**: title as a `file://` link, kind badge, provenance date, and a staleness flag — fresh (≤7 days), aging (8–30), stale (>30) — conveyed by label + shape, not color alone.
 3. **Header**: total page count and the index's own build timestamp.
 4. A search-as-you-filter input once the list passes ~15 entries; below that, skip it.

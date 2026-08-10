@@ -94,8 +94,10 @@ The forbidden `--font-body` choices (Inter, Roboto, Arial, Helvetica, bare syste
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 ```
+
+**Load every weight the CSS renders, mono included.** The browser fakes any weight that the CSS applies and the link omits. That faux bold is smeared and lopsided, and monospace shows it worst. The label, badge, table-header, and status patterns in [`css-patterns.md`](css-patterns.md) all set mono at 600, so the mono family must load 600.
 
 Define as CSS variables for easy reference:
 ```css
@@ -112,7 +114,7 @@ Define as CSS variables for easy reference:
 | Sora | Spline Sans Mono | Technical, precise | Blueprint, ER diagrams, schemas |
 | Besley | Martian Mono | Editorial, sharp | Plan reviews, decision logs |
 | Hanken Grotesk | JetBrains Mono | Reliable, readable | Architecture diagrams |
-| Bricolage Grotesque | Fragment Mono | Bold, characterful | Data tables, dashboards |
+| Bricolage Grotesque | Fragment Mono (400 only) | Bold, characterful | Data tables, dashboards |
 | Gabarito | Victor Mono | Rounded, approachable | Status reports, audits |
 | Familjen Grotesk | Fira Code | Clean geometric, modern | Flowcharts, pipelines |
 | Spectral | Sometype Mono | Scholarly, serious | RFC reviews, specs |
@@ -122,9 +124,11 @@ Define as CSS variables for easy reference:
 | Libre Franklin | Inconsolata | Classic, reliable | Data-dense tables |
 | Zilla Slab | Kode Mono | Sturdy, slab-serif contrast | Executive summaries |
 | Schibsted Grotesk | Azeret Mono | Newsy, confident | Diff reviews, changelogs |
-| Libre Caslon Text | Courier Prime | Formal, engraved | Engraved ledger, records, sign-offs |
+| Libre Caslon Text | Courier Prime (400, 700) | Formal, engraved | Engraved ledger, records, sign-offs |
 | Baloo 2 | Chivo Mono | Chunky, friendly | Risograph zine, playful explainers |
-| Gelasio | Cousine | Bookish, observational | Field guide, specimen-style pages |
+| Gelasio | Cousine (400, 700) | Bookish, observational | Field guide, specimen-style pages |
+
+The weights in parentheses are the only ones that family ships. Set those labels at a weight the family has, or pick another mono — the 600-weight label patterns will render as faux bold here. Check any mono you substitute the same way; Space Mono ships 400 and 700 only.
 
 Vary across consecutive diagrams. If a pairing here starts feeling like *your* default, that's the same monoculture problem one level up — browse Google Fonts with the content's voice-words in mind and substitute.
 

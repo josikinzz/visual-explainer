@@ -35,8 +35,13 @@ Every accent below appears three times — ink, fill, and the ink that goes on t
 
 ```css
 :root {
+  /* Load both families at 400;500;600;700 in the Google Fonts link. The patterns
+     below set mono at 500 and 600, and the browser fakes a weight the link omits. */
   --font-body: 'Familjen Grotesk', system-ui, sans-serif;
-  --font-mono: 'Fira Code', 'SF Mono', Consolas, monospace;
+  --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+  /* Optional third family for drop caps and pull-quote glyphs. Define it here and
+     load it in the link, or leave it out — those patterns fall back to --font-body. */
+  /* --font-display: 'Fraunces', Georgia, serif; */
 
   /* Neutrals tinted toward the accent hue — never pure #fff/#000 */
   --bg: #f5f8f9;
@@ -1908,7 +1913,7 @@ Opening paragraph styled distinctly from body text.
 /* With drop cap */
 .lead--dropcap::first-letter {
   float: left;
-  font-family: var(--font-display);
+  font-family: var(--font-display, var(--font-body));
   font-size: 64px;
   font-weight: 600;
   line-height: 0.85;
@@ -1934,7 +1939,7 @@ Key insights pulled out for emphasis. Use sparingly — one or two per article m
   position: absolute;
   left: 0;
   top: -8px;
-  font-family: var(--font-display);
+  font-family: var(--font-display, var(--font-body));
   font-size: 64px;
   line-height: 1;
   color: var(--accent);
@@ -1964,7 +1969,7 @@ Key insights pulled out for emphasis. Use sparingly — one or two per article m
   transform: translateX(-50%);
   background: var(--bg);
   padding: 0 16px;
-  font-family: var(--font-display);
+  font-family: var(--font-display, var(--font-body));
   font-size: 48px;
   color: var(--accent);
   line-height: 1;
@@ -2036,7 +2041,7 @@ hr {
 }
 .hero--editorial .hero__title {
   font-size: clamp(40px, 7vw, 72px);
-  font-weight: 800;
+  font-weight: 700;          /* the heaviest weight the canonical import loads */
   line-height: 1.0;
   letter-spacing: -2px;
 }

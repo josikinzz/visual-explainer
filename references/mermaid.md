@@ -543,6 +543,23 @@ Rules the implementation embodies (verify these survive your adaptation):
 - **Interaction:** plain wheel always scrolls the page; Ctrl/Cmd+wheel zooms around the cursor; drag pans when zoomed; double-click re-fits. `cursor: grab`/`grabbing` signals pan availability.
 - **Initial view:** contain-fit, always — the whole diagram visible on load, capped at `maxInitialZoom` for upscaling only. The zoom label reads `NN% — fit` (or `capped` when a small diagram hit the ceiling). If you see a percentage above 100 on anything but a tiny diagram, the fit logic has been broken in adaptation.
 
+### Inserting the Rendered SVG
+
+`mermaid.render()` returns the SVG as a string. Parse that string with `DOMParser` as `'text/html'`, then adopt the SVG node into the canvas. Mermaid puts HTML inside its `<foreignObject>` node labels, including unclosed `<br>` tags. That markup is valid HTML and invalid XML. Parsing as `'image/svg+xml'` stops at the first `<br>` and truncates the SVG. Nothing throws, and the diagram renders as one node with no edges. The HTML parser reads the markup and keeps the SVG namespace through its foreign-content rules. Do not use `innerHTML` in a reusable template — security scanners flag it as an HTML sink, and an agent under a strict scanner policy will refuse to emit the page.
+
+This shape is copied from `../templates/mermaid-flowchart.html` and must match it exactly:
+
+```js
+const { svg } = await mermaid.render(id, code);
+const parsed = new DOMParser().parseFromString(svg, 'text/html');
+const svgNode = parsed.body.querySelector('svg');
+if (!svgNode) {
+  label.textContent = 'Error: No SVG';
+  return;
+}
+canvas.replaceChildren(document.adoptNode(svgNode));
+```
+
 ## Export Controls and Export Safety
 
 Every `.mermaid-wrap` container gets the full zoom cluster (`+`, `−`, fit, 1:1, ⛶ expand) **plus a `WebP` export button** — there is no separate "reset"; fit *is* the reset. Export controls must have width driven by their label (`width: auto; min-width: 62px; padding: 0 10px;`) so button text never clips. Include JavaScript so the ⛶ button opens a padded full-size SVG clone in a new tab, and the `WebP` button downloads a padded canvas-rendered `.webp` of the diagram.

@@ -125,6 +125,8 @@ grep -h 'hc-stamp' $(ls -t ~/.agent/diagrams/*.html 2>/dev/null | head -3)
 
 **Typography is the diagram.** Pick a distinctive font pairing from the tables in `./references/libraries.md`, different from recent generations. Load via `<link>` in `<head>`, with a system font fallback in the stack for offline resilience. Before choosing, write down 2–3 concrete words for the content's voice ("dense and unimpressed", "calm and careful") and pick the pairing whose voice words match.
 
+**Load every weight the CSS renders, mono included.** The browser synthesizes a weight that the CSS applies but the `<link>` never loaded. This faux-bold is smeared and lopsided, and monospace shows it worst — it lands on the uppercase labels, badges, table headers, and status pills that carry the page. The kit's label patterns use the mono at 600, so a mono loaded at `wght@400;500` is already wrong. Some families ship a narrow range (Fragment Mono is 400 only): check the range before you commit a pairing. `./scripts/check-page.py` verifies this in the Verify step.
+
 Hierarchy needs contrast: keep at least a 1.25× size ratio between type-scale steps (fewer sizes with more contrast beats many near-identical sizes). Cap body text at ~65–75ch. On dark backgrounds, add 0.05–0.1 to your normal line-height — light-on-dark type reads lighter and needs the room.
 
 **Spacing has a scale too.** Take every gap, margin, and pad from the two tiers in "Spatial Scale" in `./references/css-patterns.md` — the rhythm scale between elements, the half-steps inside a component — rather than inventing a near-miss value.
@@ -207,7 +209,7 @@ These rules govern the **body copy and labels** on the generated page — card t
 
 The parent agent decides what the page **says**. A subagent does the work that needs no judgment about content. If the harness supports subagents, delegate. Otherwise do the work inline.
 
-**Delegate:** the contrast script run, the static sweeps (template filler, overflow protection, markup integrity, the self-contained grep), plan-tracker checkbox flips and timestamp updates, reopening the page in the browser, deployment and sharing, and the index refresh.
+**Delegate:** the contrast and structure script runs, the static sweeps (template filler, the aesthetic and slop tests, page voice), plan-tracker checkbox flips and timestamp updates, reopening the page in the browser, deployment and sharing, and the index refresh.
 
 **Keep:** reading the source material, choosing the structure and aesthetic, writing the HTML content, and fixing everything verification flags.
 
@@ -222,14 +224,14 @@ Deliver only after every check passes. Verification is scripts plus reading the 
 **Script checks:**
 
 - **The contrast pass**: run `python3 ./scripts/check-contrast.py <file.html>` (the script lives in this skill's directory). It resolves the CSS custom properties for both themes and reports every pair that misses the contrast contract in Style. It also flags hardcoded light-ink-on-accent-fill and over-intense background patterns. Fix every `FAIL`. Keep a `WARN` only with a deliberate reason. This catches what the eye does not — a 3.2:1 badge looks fine in isolation and is unreadable in context. If the script itself cannot run (no `python3`, a crash), do not skip silently: audit every ink/fill pair by hand against the floors, and name the fallback in your reply.
-- **Single self-contained file** (see File Structure): `grep -oE '(src|href)="[^"]*"' file.html` shows only `data:` URIs and `https://` URLs.
+- **The structure pass**: run `python3 ./scripts/check-page.py <file.html>`. It checks the mechanical rules by reading the code: the favicon, `lang`/charset/viewport/title, the single self-contained file rule, every font weight the CSS applies against the weights the `<link>` actually loads, both themes defined, a generic family ending every font stack, `<style>`/`<script>` balance and dangling ID references, entrance animation and transitions over 0.2s, overflow protection, and the `hc-stamp`. Fix every `FAIL`. Keep a `WARN` only with a deliberate reason. If the script cannot run, check the same rules by hand — `grep -oE '(src|href)="[^"]*"' file.html` covers the self-contained rule alone — and name the fallback in your reply.
 
 **Static checks — read the code, not a render:**
 
 - **Both themes defined**: every custom property set in `:root` is redefined in the theme media query. The contrast script validates both palettes, but a token that exists in only one theme is a defect even when the script passes.
 - **Hierarchy in code**: the type scale keeps its ≥1.25× steps, and the depth tiers (hero / flat / recessed) are actually used. A page where every card sits on the same surface at the same size has no hierarchy to perceive.
 - **Text on decoration**: no prose sits directly on a striped, ruled, or dot-grid background — every text block has an opaque `--surface` between it and the pattern, and pattern alpha respects the ceilings in Style.
-- **Overflow protection**: the rules from "Overflow Protection" in `./references/css-patterns.md` are present in the code — `min-width: 0` on grid and flex children, `overflow-wrap: break-word` on side-by-side panels, `<li>` keeping its default `display` so markers render.
+- **Overflow protection**: the structure pass reports whether the rules from "Overflow Protection" in `./references/css-patterns.md` exist at all. Reading tells you whether they sit where the content needs them — `min-width: 0` on the grid and flex children that hold long strings, `overflow-wrap: break-word` on side-by-side panels, `<li>` keeping its default `display` so markers render.
 - **The swap test**: would replacing your fonts and colors with a generic dark theme make this indistinguishable from a template? If yes, push the aesthetic further.
 - **The slop test**: review the page against `./references/anti-patterns.md`. Two or more slop signals means regenerate with a different aesthetic direction.
 - **Page voice**: every body sentence passes the Page Voice specs — under the word cap, one fact, one word per concept, no empty adjectives.
@@ -238,7 +240,7 @@ Deliver only after every check passes. Verification is scripts plus reading the 
 - **Information completeness**: the page conveys what the user asked for. Pretty but incomplete is a failure.
 - **Mermaid conformance**: the `diagram-shell` engine is copied wholesale and unmodified from `./templates/mermaid-flowchart.html` — the contain-fit, zoom controls, WebP export, and click-to-expand all come from that verbatim copy, so an edited engine is the defect to look for. Every diagram stays under the node-count ceiling in `./references/mermaid.md`, and the export-safety checklist there is satisfied in the code. On slide decks, diagrams are click-to-expand only (see `./references/slide-patterns.md`).
 - **No template filler**: search the page for the templates' example content — names, metrics, subject matter. Every word comes from the actual subject.
-- **Markup integrity**: every `<style>` and `<script>` block closes, every ID the page's JS references exists in the markup, and every font family the CSS names appears in the `<link>` (with a system fallback in the stack).
+- **Markup integrity**: the structure pass covers block closure, dangling ID references, font families, and weights. Reading covers what it cannot resolve — an ID built by string interpolation, a weight set inside a JS `cssText` string.
 
 **Done when:** every check above ran and reports clean. A check that could not run as written is named in your reply along with the fallback you used — a silently skipped check is a defect in the delivery, not the page.
 
@@ -253,6 +255,8 @@ Next to the footer, leave a machine-readable comment recording the design choice
 ```html
 <!-- hc-stamp: aesthetic=blueprint fonts="Space Grotesk + IBM Plex Mono" structure=swimlanes -->
 ```
+
+**Multi-part output.** When one job produces several pages — a plan in parts, a review split by area, a sequence of recaps — declare series membership on `<body>` and render prev/next/index links in the footer beside the stamp. The pattern is "Series Navigation" in `./references/responsive-nav.md`. The links are real anchors, so a reader reaches the neighbouring parts with scripts blocked and over `file://`. The launcher index reads the same attributes and lists the set in part order.
 
 **Optional — embed fonts for offline/CSP hardening.** Only when the page must render with no network or on a strict-CSP host (for example, claude.ai Artifacts):
 
@@ -289,6 +293,10 @@ Every page is a **single self-contained `.html` file** — one file that can be 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Descriptive Title</title>
+  <!-- Favicon: ruled-document mark, inline SVG data URI. Swap %23FILL for the page's
+       --accent-fill hex and %23INK for its --accent-on-fill, each written without the
+       leading # (an unescaped # truncates the URI and the icon silently fails). -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23FILL'/%3E%3Cg fill='%23INK'%3E%3Crect x='8' y='9' width='16' height='2.6' rx='1.3'/%3E%3Crect x='8' y='14.7' width='16' height='2.6' rx='1.3'/%3E%3Crect x='8' y='20.4' width='9' height='2.6' rx='1.3'/%3E%3C/g%3E%3C/svg%3E">
   <!-- CDN font link is fine — ships as a single file -->
   <link href="https://fonts.googleapis.com/css2?family=...&display=swap" rel="stylesheet">
   <style>

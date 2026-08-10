@@ -1,4 +1,5 @@
 ---
+name: make-tool
 description: Generate a throwaway single-file HTML tool — triage board, config editor, live tuner, curation table, or annotator — that round-trips its result back as text
 ---
 Load the html-craft skill, then build a purpose-built interactive tool as a single self-contained HTML page for the data and job the user points at.

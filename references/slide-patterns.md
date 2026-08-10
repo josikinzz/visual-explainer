@@ -42,9 +42,12 @@ The deck is a scroll-snap container. Each slide is exactly one viewport tall.
 </body>
 ```
 
+Both heights declare `vh` before `dvh`. QuickLook, Mail and Messages preview panes run an older WebKit that treats `dvh` as invalid and drops the whole declaration. Without the `vh` line first, those engines fall back to auto height and the deck renders as one long scroll. Modern engines read both lines and the `dvh` value wins.
+
 ```css
 /* Scroll-snap container */
 .deck {
+  height: 100vh;   /* fallback: older embedded WebKit has no dvh */
   height: 100dvh;
   overflow-y: auto;
   scroll-snap-type: y mandatory;
@@ -58,6 +61,7 @@ The deck is a scroll-snap container. Each slide is exactly one viewport tall.
 
 /* Individual slide */
 .slide {
+  height: 100vh;
   height: 100dvh;
   scroll-snap-align: start;
   overflow: hidden;
@@ -205,6 +209,12 @@ All navigation is `position: fixed` with high z-index, layered above slides. Sty
 
 ### Slide Counter
 
+The counter prints the reading position: current slide, total, and percent read. The percent uses the same `(current + 1) / total` figure as the progress bar, so the two never disagree.
+
+```
+4 / 11 · 36%
+```
+
 ```css
 .deck-counter {
   position: fixed;
@@ -243,6 +253,83 @@ Auto-fade after first interaction or after 4 seconds.
 }
 ```
 
+The hint text names the help key, because nothing else advertises it:
+
+```
+← → or scroll to navigate · ? for keys
+```
+
+### Outline and Key Help Panels
+
+A deck gets read over several sittings and gets sent on as one file. Two panels carry that load. `O` opens the outline: one row per slide, titled from the slide's own markup, and a click jumps to that slide. `?` opens the key list. `Escape` closes the open panel. Both are built by the SlideEngine, so a generated deck authors nothing extra.
+
+Four rules hold:
+
+- **The panels open with the `hidden` attribute, not with opacity.** A hidden panel has no entrance state to animate and takes no tab stops. This is the whole no-animation guarantee in one line.
+- **Only the controls transition,** at 0.15s, and only on `background-color`. Nothing moves and nothing carries layout.
+- **Every row is a `<button>`,** so the hit area is the width of the panel and the focus ring is native. Coarse pointers get a 44px floor.
+- **The current row is marked with `aria-current="true"`,** styled `--accent-fill` on `--accent-on-fill`. It is a real ink/fill pair, so it clears 4.5:1 in both themes.
+
+```css
+.deck-panel {
+  position: fixed;
+  z-index: 200;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-bright);
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+}
+.deck-panel[hidden] { display: none; }
+
+.deck-outline__item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.deck-outline__item:hover { background: var(--surface2); }
+/* Ring hugs the row: a 2px outward offset gets clipped by the scrolling list */
+.deck-outline__item:focus-visible { outline-offset: -2px; }
+.deck-outline__item[aria-current="true"] {
+  background: var(--accent-fill);
+  color: var(--accent-on-fill);
+}
+
+@media (pointer: coarse) {
+  .deck-outline__item, .deck-panel__close { min-height: 44px; }
+}
+```
+
+The full block, including the panel headers and the `.deck-key` caps, is in `templates/slide-deck.html`. Copy it with the engine.
+
+**Slide titles come from the markup.** `titleOf()` tries one selector at a time, in this order: `.slide__display`, `.slide__heading`, `h1`, `h2`, `h3`, `blockquote`, `.slide__label`, `.slide__subtitle`. It falls back to `Slide N` when a slide has none of them, and truncates past 72 characters. Query one selector at a time. A grouped selector returns the first match in **document order**, so it picks the eyebrow label over the heading below it.
+
+### Deck Keys
+
+| Key | Action |
+| --- | --- |
+| `→` `↓` `Space` `PgDn` | Next slide |
+| `←` `↑` `PgUp` | Previous slide |
+| `Home` | First slide |
+| `End` | Last slide |
+| `O` | Outline of every slide |
+| `?` | This list |
+| `Esc` | Close the open panel |
+
+The `?` panel prints this exact table, so a reader never has to guess. Keep the two in step when you change either one.
+
+Two guards sit on the handler. It returns early when the event comes from `input`, `textarea`, `select`, or `[contenteditable]`, so a typed character never moves the deck. It ignores `O` and `?` when a modifier key is down, so `Cmd+O` still opens a file. The panel keys run **before** the `.mermaid-wrap, .table-scroll, .code-scroll` check, so `Escape`, `O`, and `?` still work while focus sits inside a scrollable table or diagram.
+
 ### Chrome Visibility on Mixed Backgrounds
 
 For decks where some slides are light and some dark (especially full-bleed slides), nav chrome needs to remain visible. Give chrome elements a mostly-opaque tint of the page background — solid enough to guarantee legibility on any slide, with no blur or text-shadow (both read as haze/halo artifacts):
@@ -258,14 +345,14 @@ For decks where some slides are light and some dark (especially full-bleed slide
 
 ## SlideEngine JavaScript
 
-The complete SlideEngine — navigation, chrome, deep links — lives in `templates/slide-deck.html`. **Copy it wholesale**; it is the single source of truth for this engine. Do not retype it from memory or rebuild it from this summary.
+The complete SlideEngine — navigation, chrome, deep links, panels — lives in `templates/slide-deck.html`. **Copy it wholesale**; it is the single source of truth for this engine. Do not retype it from memory or rebuild it from this summary. A generated deck ships the same engine as the template, so the keys and the URL scheme are the same in every deck.
 
 Rules the implementation embodies (verify these survive your adaptation):
 
 - **Boot independently of libraries:** construct SlideEngine on `DOMContentLoaded`, never inside a Mermaid/Chart.js `.then()` — a CDN failure must not take navigation down. Call `autoFit()` (below) after libraries render.
-- **Event delegation:** keyboard handlers skip events originating inside `.mermaid-wrap, .table-scroll, .code-scroll, input, textarea, [contenteditable]` so slide-internal interactions never trigger slide navigation.
-- **Deep links:** `#5` opens on slide 5; `update()` keeps the URL at the current slide via `history.replaceState` (wrapped in try/catch for `file://` edge cases).
-- **Chrome is built in JS:** progress bar, dots (one focusable button per slide), counter, and keyboard hints are appended to `<body>`, so slide markup stays clean.
+- **Event delegation:** keyboard handlers skip events originating inside `.mermaid-wrap, .table-scroll, .code-scroll, input, textarea, select, [contenteditable]` so slide-internal interactions never trigger slide navigation. The panel keys are the one exception — see [Deck Keys](#deck-keys).
+- **Deep links:** `#slide-5` opens on slide 5. A bare `#5` still resolves, so a link shared from an older copy of the engine keeps working.
+- **Chrome is built in JS:** the engine appends the progress bar, the dots (one focusable button per slide), the counter, the hints, and both panels to `<body>`. Slide markup stays clean.
 - **Reduced motion is checked, not delegated:** Chrome and Safari animate `scrollIntoView({behavior:'smooth'})` no matter what the user's motion preference says — only Firefox overrides it. So `goTo()` reads the preference itself, at call time, and picks the behavior:
 
   ```javascript
@@ -275,7 +362,22 @@ Rules the implementation embodies (verify these survive your adaptation):
 
   Same guard on every other scripted scroll in the deck. Reading it inside the handler rather than once at boot means a mid-session preference flip is honored.
 - **Hints dim, never vanish:** after the 4s timer or first keypress, `.deck-hints.faded` drops to low opacity — first-time viewers can still find it.
-- **IntersectionObserver at `threshold: 0.5`** tracks the current slide index for the dots, counter, and URL hash. Slides render complete and at rest — there is no entrance transition and no scroll-triggered reveal.
+- **IntersectionObserver at `threshold: 0.5`** tracks the current slide index for the dots, counter, outline marker, and URL hash. Slides render complete and at rest — there is no entrance transition and no scroll-triggered reveal.
+- **The deck carries no state between visits.** No `localStorage`, no saved scroll position, no resume prompt. The URL is the only thing that remembers where a reader was, and the reader controls it.
+
+#### History: replace by default, push on a jump
+
+```javascript
+// Observer-driven: the reader scrolled here, so rewrite the current entry.
+history.replaceState(null, '', '#slide-' + (i + 1));
+
+// Explicit jump — a dot click or an outline click. Back must undo it.
+history.pushState(null, '', '#slide-' + (i + 1));
+```
+
+`goTo(i, push)` takes the choice as its second argument. Arrow keys, scroll, touch, `Home`, and `End` pass `push` falsy, so a 24-slide read leaves one history entry instead of 24. A `popstate` listener reads the hash back and moves the deck, which is what makes browser Back and Forward step between slides. Both calls sit in `try/catch` — `pushState` throws on some `file://` origins.
+
+Read the incoming hash **before** the first `update()`. `update()` rewrites the URL to the current slide, so a hash read after it always reports slide 1 and the deep link silently fails.
 
 ## Auto-Fit
 

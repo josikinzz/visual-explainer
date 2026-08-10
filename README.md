@@ -82,7 +82,7 @@ The skill also fires on its own when a page beats terminal output. One trigger i
 - `SKILL.md` — the workflow: think, structure, style, delegate, verify, deliver.
 - `references/` — one file per topic, loaded on demand. `structures.md` holds the content-to-shape taxonomy and the layout recipes. `css-patterns.md` holds the tokens, the contrast contract, the connectors, and the overflow rules. `tool-patterns.md` holds the round-trip contract and the rules for a page that asks you a question. The others are `anti-patterns.md`, `diagram-types.md`, `mermaid.md`, `slide-patterns.md`, `browser-patterns.md`, `libraries.md`, `imagery.md`, and `responsive-nav.md`.
 - `templates/` — four reference implementations: `architecture.html`, `data-table.html`, `mermaid-flowchart.html`, and `slide-deck.html`.
-- `scripts/` — `check-contrast.py` resolves the CSS custom properties in both themes and reports every pair that misses the contrast floor. `embed-fonts.py` inlines the fonts. `share.sh` deploys a page.
+- `scripts/` — `check-contrast.py` resolves the CSS custom properties in both themes and reports every pair that misses the contrast floor. `check-page.py` checks the structural rules: the favicon, head tags, the self-contained rule, font weights against the weights the link loads, markup integrity, and entrance animation. `facts.py` keeps an append-only ledger of verified claims and fails a page that cites a retracted one. `embed-fonts.py` inlines the fonts. `share.sh` deploys a page.
 
 ## Install
 

@@ -1,4 +1,5 @@
 ---
+name: share-page
 description: Deploy a generated html-craft HTML page and return a live Vercel URL
 ---
 # Share HTML Craft Page
@@ -42,6 +43,8 @@ Locate `scripts/share.sh` in the skill directory you were loaded from, rather th
 ```bash
 bash /absolute/path/to/html-craft/scripts/share.sh <file>
 ```
+
+The script prints a public-deployment warning on every run. On a terminal it then asks for confirmation. Pass `--yes` to skip that prompt, and confirm with the user first — the deployment is public. A non-interactive caller skips the prompt automatically, so the warning is the only notice the user gets.
 
 Common locations include `~/.pi/agent/skills/html-craft/scripts/share.sh`, `~/.codex/skills/html-craft/scripts/share.sh`, `~/.config/opencode/skill/html-craft/scripts/share.sh`, or `./plugins/html-craft/scripts/share.sh` from a repository checkout.
 

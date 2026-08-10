@@ -1,4 +1,5 @@
 ---
+name: browse-docs
 description: Generate a self-contained HTML document browser — peruse a collection of docs/reports with navigation, search, and facet filtering
 ---
 Load the html-craft skill, then build a document browser as a single self-contained HTML page for the corpus the user points at.

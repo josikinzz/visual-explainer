@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>API Gateway Redesign — Reference Slide Deck</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238a6508'/%3E%3Cg fill='%23fdf8e8'%3E%3Crect x='8' y='9' width='16' height='2.6' rx='1.3'/%3E%3Crect x='8' y='14.7' width='16' height='2.6' rx='1.3'/%3E%3Crect x='8' y='20.4' width='9' height='2.6' rx='1.3'/%3E%3C/g%3E%3C/svg%3E">
 <!--
   Reference template for the html-craft skill: slide decks.
   Midnight Editorial preset — deep navy, serif display, warm gold accents.
@@ -12,7 +13,8 @@
   Key patterns demonstrated:
   - All 10 slide types in a cohesive narrative
   - SlideEngine JS: keyboard/touch/wheel nav, progress bar, dots, counter, hints,
-    #N deep links; boots independently of the Mermaid CDN
+    #slide-N deep links with back/forward, outline panel (O), key help (?);
+    boots independently of the Mermaid CDN
   - No entrance transitions or reveals: slides render complete and at rest
   - Per-slide background variation (gradient direction, accent glow position)
   - Decorative SVG accents (corner marks, quote mark, divider)
@@ -98,6 +100,9 @@
 
   /* ============ DECK ENGINE ============ */
   .deck {
+    /* vh first: QuickLook, Mail and Messages previews run an older WebKit that
+       drops the dvh declaration as invalid and would fall back to auto height. */
+    height: 100vh;
     height: 100dvh;
     overflow-y: auto;
     scroll-snap-type: y mandatory;
@@ -105,6 +110,7 @@
   }
 
   .slide {
+    height: 100vh;
     height: 100dvh;
     scroll-snap-align: start;
     overflow: hidden;
@@ -169,6 +175,96 @@
   }
   /* Dim, don't remove — first-time viewers still need the hint later */
   .deck-hints.faded { opacity: 0.25; }
+
+  /* ---- Nav panels: outline (O) and key help (?) ----
+     These open and close with the [hidden] attribute, so there is no entrance
+     animation to write and none to accidentally add later. Only the hover and
+     focus feedback on the controls transitions, at 0.15s. */
+  .deck-panel {
+    position: fixed; z-index: 200;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-bright);
+    border-radius: 12px;
+    /* Static elevation, not a glow: the panel floats over a slide and needs
+       an edge. No animated shadow anywhere in this kit. */
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+    padding: 8px;
+    display: flex; flex-direction: column;
+  }
+  .deck-panel[hidden] { display: none; }
+
+  .deck-panel__head {
+    display: flex; align-items: center; gap: 12px;
+    padding: 6px 6px 8px 12px;
+  }
+  .deck-panel__title {
+    font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--text-dim); margin-right: auto;
+  }
+  .deck-panel__close {
+    width: 32px; height: 32px; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    background: none; border: 1px solid var(--border-bright); border-radius: 8px;
+    font-family: var(--font-mono); font-size: 14px; line-height: 1;
+    color: var(--text); cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+  .deck-panel__close:hover { background: var(--surface2); }
+
+  .deck-outline {
+    top: clamp(12px, 3vh, 32px); left: clamp(12px, 3vw, 32px);
+    width: min(380px, calc(100vw - 24px));
+    max-height: calc(100vh - clamp(24px, 6vh, 64px));
+    max-height: calc(100dvh - clamp(24px, 6vh, 64px));
+  }
+  .deck-outline__list { overflow-y: auto; }
+
+  /* The whole row is the button, so the hit area is the width of the panel. */
+  .deck-outline__item {
+    display: flex; align-items: baseline; gap: 10px;
+    width: 100%; text-align: left;
+    background: none; border: none; border-radius: 8px;
+    padding: 10px 12px;
+    font-family: var(--font-body); font-size: 15px; line-height: 1.35;
+    color: var(--text); cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+  .deck-outline__item:hover { background: var(--surface2); }
+  /* Ring hugs the row: a 2px outward offset gets clipped by the scrolling list */
+  .deck-outline__item:focus-visible { outline-offset: -2px; }
+  .deck-outline__item[aria-current="true"] {
+    background: var(--accent-fill); color: var(--accent-on-fill);
+  }
+  .deck-outline__num {
+    font-family: var(--font-mono); font-size: 12px; flex: none;
+    color: var(--text-dim); font-variant-numeric: tabular-nums; min-width: 2.4ch;
+  }
+  .deck-outline__item[aria-current="true"] .deck-outline__num { color: var(--accent-on-fill); }
+
+  .deck-help {
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: min(440px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+  .deck-help__row {
+    display: flex; align-items: baseline; gap: 12px;
+    padding: 6px 12px; font-size: 15px; color: var(--text);
+  }
+  .deck-help__keys { flex: none; min-width: 180px; }
+  .deck-key {
+    display: inline-block; min-width: 2.2ch; text-align: center;
+    font-family: var(--font-mono); font-size: 12px; line-height: 1.5;
+    padding: 2px 6px; margin-right: 4px;
+    background: var(--surface2); border: 1px solid var(--border-bright);
+    border-radius: 5px; color: var(--text-bright);
+  }
+
+  @media (pointer: coarse) {
+    .deck-outline__item, .deck-panel__close { min-height: 44px; }
+  }
 
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -236,7 +332,10 @@
 
   .slide--divider .slide__number {
     font-size: clamp(100px, 22vw, 260px);
-    font-weight: 200;
+    /* 400 is the lightest weight the Spectral link loads. Asking for 200 got 400
+       anyway — the browser picks the nearest face — and at 6% opacity no reader
+       can tell. Loading a whole hairline face for one ghost numeral is not worth it. */
+    font-weight: 400;
     line-height: 0.85;
     opacity: 0.06;
     position: absolute;
@@ -929,33 +1028,130 @@ graph LR
     this.slides=[].slice.call(document.querySelectorAll('.slide'));
     this.current=0;
     this.total=this.slides.length;
+    // Deep link: #slide-5 opens on slide 5. Plain #5 still works, so links
+    // shared from an older copy of this engine keep resolving. Read the hash
+    // FIRST — update() rewrites the URL, and reading after it always yields 1.
+    var boot=this.indexFromHash();
+    if(boot>0)this.current=boot;
     this.buildChrome();
     this.bindEvents();
     this.observe();
     this.update();
-    // Deep link: #5 opens on slide 5
-    var h=parseInt((location.hash||'').slice(1),10);
-    if(h>=2&&h<=this.total){this.current=h-1;this.slides[h-1].scrollIntoView();}
+    if(boot>0)this.slides[boot].scrollIntoView();
   }
+  // ---- Slide titles: read from the markup, so no deck authors anything extra.
+  // One selector at a time, in priority order: a grouped selector returns the
+  // first match in DOM order, which picks the eyebrow label over the heading.
+  SlideEngine.prototype.titleOf=function(slide,i){
+    var sel=['.slide__display','.slide__heading','h1','h2','h3','blockquote','.slide__label','.slide__subtitle'],el=null;
+    for(var k=0;k<sel.length&&!el;k++)el=slide.querySelector(sel[k]);
+    var t=el?(el.textContent||'').replace(/\s+/g,' ').trim():'';
+    if(t.length>72)t=t.slice(0,71).replace(/\s+\S*$/,'')+'\u2026';
+    return t||('Slide '+(i+1));
+  };
   SlideEngine.prototype.buildChrome=function(){
+    var self=this;
     var bar=document.createElement('div');bar.className='deck-progress';document.body.appendChild(bar);this.bar=bar;
-    var dots=document.createElement('div');dots.className='deck-dots';var self=this;
-    this.slides.forEach(function(_,i){var d=document.createElement('button');d.className='deck-dot';d.title='Slide '+(i+1);d.onclick=function(){self.goTo(i);};dots.appendChild(d);});
+    var dots=document.createElement('div');dots.className='deck-dots';
+    this.slides.forEach(function(_,i){var d=document.createElement('button');d.className='deck-dot';d.title='Slide '+(i+1);d.onclick=function(){self.goTo(i,true);};dots.appendChild(d);});
     document.body.appendChild(dots);this.dots=[].slice.call(dots.children);
     var ctr=document.createElement('div');ctr.className='deck-counter';document.body.appendChild(ctr);this.counter=ctr;
-    var hints=document.createElement('div');hints.className='deck-hints';hints.textContent='\u2190 \u2192 or scroll to navigate';document.body.appendChild(hints);this.hints=hints;
+    var hints=document.createElement('div');hints.className='deck-hints';hints.textContent='\u2190 \u2192 or scroll to navigate \u00b7 ? for keys';document.body.appendChild(hints);this.hints=hints;
     this.hintTimer=setTimeout(function(){hints.classList.add('faded');},4000);
+    this.buildOutline();
+    this.buildHelp();
+  };
+  // Panels use the hidden attribute, not opacity: there is no entrance state
+  // to animate, and a hidden panel takes no tab stops.
+  SlideEngine.prototype.makePanel=function(id,cls,label,titleText){
+    var p=document.createElement('section');
+    p.id=id;p.className='deck-panel '+cls;p.hidden=true;
+    p.setAttribute('role','dialog');p.setAttribute('aria-label',label);
+    var head=document.createElement('div');head.className='deck-panel__head';
+    var h=document.createElement('h2');h.className='deck-panel__title';h.textContent=titleText;
+    var x=document.createElement('button');x.className='deck-panel__close';x.type='button';
+    x.textContent='\u2715';x.setAttribute('aria-label','Close '+label);
+    var self=this;x.onclick=function(){self.closePanels();};
+    head.appendChild(h);head.appendChild(x);p.appendChild(head);
+    document.body.appendChild(p);
+    return p;
+  };
+  SlideEngine.prototype.buildOutline=function(){
+    var self=this;
+    var p=this.makePanel('deck-outline','deck-outline','Slide outline','Outline');
+    var list=document.createElement('div');list.className='deck-outline__list';
+    this.outlineItems=this.slides.map(function(s,i){
+      var b=document.createElement('button');b.type='button';b.className='deck-outline__item';
+      var n=document.createElement('span');n.className='deck-outline__num';n.textContent=(i+1);
+      var t=document.createElement('span');t.textContent=self.titleOf(s,i);
+      b.appendChild(n);b.appendChild(t);
+      b.onclick=function(){self.goTo(i,true);self.closePanels();};
+      list.appendChild(b);
+      return b;
+    });
+    p.appendChild(list);
+    this.outline=p;
+  };
+  SlideEngine.prototype.buildHelp=function(){
+    var p=this.makePanel('deck-help','deck-help','Keyboard shortcuts','Keys');
+    var rows=[
+      [['\u2192','\u2193','Space','PgDn'],'Next slide'],
+      [['\u2190','\u2191','PgUp'],'Previous slide'],
+      [['Home'],'First slide'],
+      [['End'],'Last slide'],
+      [['O'],'Outline of every slide'],
+      [['?'],'This list'],
+      [['Esc'],'Close the open panel']
+    ];
+    rows.forEach(function(r){
+      var row=document.createElement('div');row.className='deck-help__row';
+      var keys=document.createElement('span');keys.className='deck-help__keys';
+      r[0].forEach(function(k){var kbd=document.createElement('kbd');kbd.className='deck-key';kbd.textContent=k;keys.appendChild(kbd);});
+      var label=document.createElement('span');label.textContent=r[1];
+      row.appendChild(keys);row.appendChild(label);p.appendChild(row);
+    });
+    this.help=p;
+  };
+  SlideEngine.prototype.openPanel=function(p){
+    if(this.openPanelEl===p)return;
+    this.closePanels();
+    this.lastFocus=document.activeElement;
+    p.hidden=false;this.openPanelEl=p;
+    var first=p===this.outline?this.outlineItems[this.current]:p.querySelector('.deck-panel__close');
+    if(first)first.focus();
+  };
+  // Returns true when it closed something, so Escape can pass through otherwise.
+  SlideEngine.prototype.closePanels=function(){
+    if(!this.openPanelEl)return false;
+    this.openPanelEl.hidden=true;this.openPanelEl=null;
+    if(this.lastFocus&&this.lastFocus.focus)this.lastFocus.focus();
+    this.lastFocus=null;
+    return true;
+  };
+  SlideEngine.prototype.togglePanel=function(p){
+    if(this.openPanelEl===p)this.closePanels();else this.openPanel(p);
   };
   SlideEngine.prototype.bindEvents=function(){
     var self=this;
     document.addEventListener('keydown',function(e){
-      if(e.target.closest('.mermaid-wrap,.table-scroll,.code-scroll,input,textarea,[contenteditable]'))return;
+      var t=e.target;
+      // Never steal a key from a field the user is typing in.
+      if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
+      // Panel keys run first: they must work from inside a scrollable region too.
+      if(!(e.metaKey||e.ctrlKey||e.altKey)){
+        if(e.key==='Escape'){if(self.closePanels())e.preventDefault();return;}
+        if(e.key==='o'||e.key==='O'){e.preventDefault();self.togglePanel(self.outline);self.fadeHints();return;}
+        if(e.key==='?'){e.preventDefault();self.togglePanel(self.help);self.fadeHints();return;}
+      }
+      if(t&&t.closest&&t.closest('.mermaid-wrap,.table-scroll,.code-scroll'))return;
       if(['ArrowDown','ArrowRight',' ','PageDown'].indexOf(e.key)>-1){e.preventDefault();self.next();}
       else if(['ArrowUp','ArrowLeft','PageUp'].indexOf(e.key)>-1){e.preventDefault();self.prev();}
       else if(e.key==='Home'){e.preventDefault();self.goTo(0);}
       else if(e.key==='End'){e.preventDefault();self.goTo(self.total-1);}
       self.fadeHints();
     });
+    // Back and forward move between slides.
+    window.addEventListener('popstate',function(){self.applyHash();});
     var tY;
     this.deck.addEventListener('touchstart',function(e){tY=e.touches[0].clientY;},{passive:true});
     this.deck.addEventListener('touchend',function(e){var dy=tY-e.changedTouches[0].clientY;if(Math.abs(dy)>50){dy>0?self.next():self.prev();}});
@@ -968,18 +1164,44 @@ graph LR
   // Chrome and Safari animate behavior:'smooth' whatever the motion preference
   // says — only Firefox honors it. Read the query at call time, not at boot, so
   // a mid-session flip is respected.
-  SlideEngine.prototype.goTo=function(i){
+  // push:true adds a history entry, for an explicit jump the reader can undo
+  // with Back. Scroll and arrow keys pass push:false, so the history stack
+  // holds jumps only.
+  SlideEngine.prototype.goTo=function(i,push){
+    i=Math.max(0,Math.min(i,this.total-1));
+    if(push){try{history.pushState(null,'',this.hashFor(i));}catch(e){}}
     var motionOK=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.slides[Math.max(0,Math.min(i,this.total-1))].scrollIntoView({behavior:motionOK?'smooth':'auto'});
+    this.slides[i].scrollIntoView({behavior:motionOK?'smooth':'auto'});
   };
   SlideEngine.prototype.next=function(){if(this.current<this.total-1)this.goTo(this.current+1);};
   SlideEngine.prototype.prev=function(){if(this.current>0)this.goTo(this.current-1);};
+  SlideEngine.prototype.hashFor=function(i){return '#slide-'+(i+1);};
+  // Accepts #slide-5 and bare #5. Returns -1 when the hash names no slide.
+  SlideEngine.prototype.indexFromHash=function(){
+    var m=/^#(?:slide-)?(\d+)$/.exec(location.hash||'');
+    if(!m)return -1;
+    var n=parseInt(m[1],10);
+    return (n>=1&&n<=this.total)?n-1:-1;
+  };
+  // Back and forward land here. goTo without push: the entry already exists.
+  SlideEngine.prototype.applyHash=function(){
+    var i=this.indexFromHash();
+    if(i<0||i===this.current)return;
+    this.current=i;
+    this.goTo(i);
+    this.update();
+  };
   SlideEngine.prototype.update=function(){
-    this.bar.style.width=((this.current+1)/this.total*100)+'%';
-    var c=this.current;this.dots.forEach(function(d,i){d.classList.toggle('active',i===c);});
-    this.counter.textContent=(this.current+1)+' / '+this.total;
-    // Keep the URL shareable at the current slide
-    try{history.replaceState(null,'','#'+(this.current+1));}catch(e){}
+    var c=this.current,pct=Math.round((c+1)/this.total*100);
+    this.bar.style.width=pct+'%';
+    this.dots.forEach(function(d,i){d.classList.toggle('active',i===c);});
+    this.counter.textContent=(c+1)+' / '+this.total+' · '+pct+'%';
+    if(this.outlineItems)this.outlineItems.forEach(function(b,i){
+      if(i===c)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
+    });
+    // Keep the URL shareable at the current slide. replaceState, not pushState:
+    // scrolling a 24-slide deck would otherwise write 24 history entries.
+    try{history.replaceState(null,'',this.hashFor(c));}catch(e){}
   };
   SlideEngine.prototype.fadeHints=function(){clearTimeout(this.hintTimer);this.hints.classList.add('faded');};
 </script>

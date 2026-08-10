@@ -1,4 +1,5 @@
 ---
+name: explore-options
 description: Generate an exploration grid — several distinctly different approaches to one problem, side by side, each labeled with the tradeoff it makes
 ---
 Load the html-craft skill, then build an exploration grid as a single self-contained HTML page: multiple genuinely different answers to one design or implementation question, laid out for side-by-side comparison so the user can pick one.

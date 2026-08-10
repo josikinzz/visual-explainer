@@ -2,6 +2,8 @@
 
 Navigation pattern for multi-section pages (reviews, recaps, dashboards). Provides a sticky sidebar TOC on desktop and a sticky horizontal scrollable bar on mobile.
 
+Series Navigation, at the end of this file, covers the other axis — links between the pages of one set.
+
 ## Layout Structure
 
 The page uses a two-column CSS Grid: sidebar (TOC) + main content. On mobile it collapses to single-column with the TOC becoming a horizontal bar.
@@ -246,3 +248,137 @@ Place before `</body>`, after any Mermaid init:
 - Change the mobile bar's padding or link size through the `--toc-bar-*` tokens, not the rules themselves — `--toc-bar-h` feeds the heading `scroll-margin-top`, so headings keep clearing the bar without a second edit.
 - The `rootMargin: '-10% 0px -80% 0px'` means a section is "active" when its heading enters the top 10-20% of the viewport. This works well with sticky headers.
 - On mobile, the horizontal bar uses `overflow-x: auto` with hidden scrollbar. The active tab auto-scrolls into the center of the bar as the user scrolls the page.
+
+## Series Navigation
+
+A plan split over five pages, or a review split over three, generates a set of pages. Each page is an island: a reader who opens part 2 cannot reach parts 1 and 3. The launcher index is the only way back. Series navigation puts prev, next, and index links in the footer of every page in the set.
+
+**The links are real `<a href>` elements in the markup. A script never generates them.** Kit pages are static and print-like. A reader who blocks scripts still gets working navigation, and every link resolves under `file://`. A page that builds its own navigation at runtime renders as a dead end in QuickLook, in a text browser, and in a PDF print.
+
+### Series membership
+
+Declare the set on `<body>` with five data attributes:
+
+- `data-hc-series` — the set's slug. Every page in the set carries the same value.
+- `data-hc-part` — this page's position, counting from 1.
+- `data-hc-total` — the number of pages in the set.
+- `data-hc-prev` — the filename of the previous page. Part 1 omits it.
+- `data-hc-next` — the filename of the next page. The last part omits it.
+
+Write all five on one line. `commands/index.md` extracts them with grep, and a wrapped `<body>` tag hides the pairing between the slug and the part number.
+
+Values are bare filenames, not paths. Every page in a set writes to `~/.agent/diagrams/`, so a sibling filename resolves under `file://`.
+
+### Markup
+
+The nav sits inside the provenance footer, above the stamp text.
+
+```html
+<body data-hc-series="modem-rewrite" data-hc-part="2" data-hc-total="5" data-hc-prev="modem-rewrite-1-scope.html" data-hc-next="modem-rewrite-3-migration-order.html">
+
+<!-- page content -->
+
+<footer class="provenance">
+  <nav class="hc-series" aria-label="Series">
+    <a rel="prev" href="modem-rewrite-1-scope.html"><span aria-hidden="true">←</span>&nbsp;Part 1 — Scope</a>
+    <span class="hc-series-pos">Part 2 of 5</span>
+    <a rel="next" href="modem-rewrite-3-migration-order.html">Part 3 — Migration order&nbsp;<span aria-hidden="true">→</span></a>
+    <a class="hc-series-index" href="index.html">All pages</a>
+  </nav>
+  Generated 2026-08-10 &middot; <code>main@a1b2c3d</code> &middot; from src/modem/*.ts
+</footer>
+</body>
+```
+
+The `href` repeats the value in the matching data attribute. The attribute serves the index; the anchor serves the reader.
+
+Label each link with the part's title. "Previous" alone tells the reader nothing about where the link goes.
+
+### CSS
+
+```css
+/* Quiet footer chrome: a rule, a row of links, no fill and no accent edge.
+   `.hc-series-index` is the one link every page in the set carries. It holds
+   the right end of the row when a prev or next link is absent. */
+.hc-series {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.hc-series-index { margin-left: auto; }
+
+/* 12px is the same floor the TOC rail uses — these are navigation targets, not
+   captions, so they take --text rather than --text-dim. `min-height: 24px`
+   turns a 12px line into a real hit area. */
+.hc-series a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--border-bright);
+  transition: text-decoration-color 0.15s;
+}
+.hc-series a:hover { text-decoration-color: currentColor; }
+.hc-series a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* Caption weight, and --text-dim is the token that stays above 4.5:1 there. */
+.hc-series-pos {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+@media (max-width: 560px) {
+  .hc-series { gap: 6px 14px; }
+  .hc-series-index { margin-left: 0; }
+}
+```
+
+The underline is permanent, so the links never depend on color alone. The hover step darkens that underline and moves no layout.
+
+### Edges
+
+- **Part 1**: omit `data-hc-prev` and the `rel="prev"` anchor. The position text starts the row.
+- **The last part**: omit `data-hc-next` and the `rel="next"` anchor. The index link still holds the right end.
+- Never render a dead `href="#"` or a greyed-out span in place of a missing part. An absent control states the edge; a disabled one reads as a bug.
+- A set of one page gets no series footer.
+
+### Optional — `N` and `P` shortcuts
+
+The shortcuts layer over the anchors and add nothing the anchors do not already do. Omit the script if it costs more than these ten lines.
+
+```html
+<script>
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target;
+  if (t.closest && t.closest('input, textarea, select, [contenteditable]')) return;
+  const k = e.key.toLowerCase();
+  const rel = k === 'n' ? 'next' : k === 'p' ? 'prev' : null;
+  if (!rel) return;
+  const a = document.querySelector('.hc-series a[rel="' + rel + '"]');
+  if (a) a.click();
+});
+</script>
+```
+
+The `closest` guard returns while the caret sits in a field, so typing `n` in a filter input never navigates. When you ship the script, name the key in each link: `title="Previous part (P)"`.
+
+### Adaptation notes
+
+- Print the position as text — `Part 2 of 5`. A progress bar restates those two numbers as a shape the reader has to decode back. The kit forbids shapes that only look like data.
+- Keep every page of the set on one aesthetic. Series navigation joins the pages; a palette change per part breaks that.
+- The footer sits on `--bg` in most templates, and `--text-dim` is measured against `--surface`. Run `python3 scripts/check-contrast.py` on the page to confirm the pair clears 4.5:1 at 12px.
+- The slug, the part titles, and the filenames change per set. Everything else is copy-paste.
