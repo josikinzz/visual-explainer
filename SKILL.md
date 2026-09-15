@@ -7,6 +7,7 @@ metadata:
   author: josikinzz
   upstream: nicobailon/visual-explainer
   version: "1.0.0"
+disable-model-invocation: true
 ---
 
 # HTML Craft
@@ -29,6 +30,7 @@ Prompt templates in `./commands/`, invoked as slash commands namespaced by harne
 |---------|-------------|
 | `generate-web-diagram` | Generate an HTML diagram for any topic |
 | `generate-visual-plan` | Generate a visual implementation plan for a feature |
+| `dossier` | Plan → spec + tracer-bullet tickets + ready-for-agent briefs, one self-contained page, no interview |
 | `generate-slides` | Generate a magazine-quality slide deck |
 | `diff-review` | Visual diff review with architecture comparison and code review |
 | `plan-review` | Compare a plan against the codebase with risk assessment |
